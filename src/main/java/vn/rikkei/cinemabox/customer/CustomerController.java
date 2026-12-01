@@ -30,7 +30,8 @@ public class CustomerController {
     @GetMapping
     public PageResponse<CustomerResponse> list(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return customerService.list(page, size);
+            @RequestParam(defaultValue = "6") int size,
+            @RequestParam(required = false) String memberLevel) {
+        return customerService.list(page, size, memberLevel);
     }
 }

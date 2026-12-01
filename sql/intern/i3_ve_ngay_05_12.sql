@@ -5,6 +5,6 @@ from bookings b
          join showtimes s on s.id = b.showtime_id
          join movies m on m.id = s.movie_id
 where b.status = 'CONFIRMED'
-  and s.start_time >= '2026-12-5 00:00:00'
+  and s.start_time >= '2026-12-05 00:00:00'
   and s.start_time < '2026-12-06 00:00:00'
 order by s.start_time asc, b.id asc;

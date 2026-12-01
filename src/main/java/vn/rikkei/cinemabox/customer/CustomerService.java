@@ -1,5 +1,6 @@
 package vn.rikkei.cinemabox.customer;
 
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -11,8 +12,11 @@ import vn.rikkei.cinemabox.common.PageResponse;
 import vn.rikkei.cinemabox.common.ResourceNotFoundException;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class CustomerService {
+
+    private static final Set<String> VALID_MEMBER_LEVELS = Set.of("STANDARD", "GOLD");
+
     private final CustomerRepository customerRepository;
 
     public CustomerService(CustomerRepository customerRepository) {
@@ -33,22 +37,28 @@ public class CustomerService {
         Customer saved = customerRepository.save(customer);
         return CustomerResponse.from(saved);
     }
-    public CustomerResponse getById(Long id) {
-            Customer customer = customerRepository.findById(id)
-                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng id=" + id));
-            return CustomerResponse.from(customer);
-        }
 
-    public PageResponse<CustomerResponse> list(int page, int size) {
+    public CustomerResponse getById(Long id) {
+        Customer customer = customerRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng id=" + id));
+        return CustomerResponse.from(customer);
+    }
+
+    public PageResponse<CustomerResponse> list(int page, int size, String memberLevel) {
         if (page < 0) {
             throw new BadRequestException("Tham số page phải >= 0");
         }
-        if (size < 1 || size > 50) {
-            throw new BadRequestException("Tham số size phải nằm trong khoảng 1 đến 50");
+        if (size < 1 || size > 25) {
+            throw new BadRequestException("Tham số size phải nằm trong khoảng 1 đến 25");
         }
-        Page<CustomerResponse> result = customerRepository
-                .findAll(PageRequest.of(page, size, Sort.by("id").ascending()))
-                .map(CustomerResponse::from);
-        return PageResponse.from(result);
+        if (memberLevel != null && !VALID_MEMBER_LEVELS.contains(memberLevel)) {
+            throw new BadRequestException("memberLevel chỉ nhận STANDARD hoặc GOLD");
+        }
+
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Page<Customer> result = (memberLevel == null)
+                ? customerRepository.findAll(pageable)
+                : customerRepository.findByMemberLevel(memberLevel, pageable);
+        return PageResponse.from(result.map(CustomerResponse::from));
     }
 }
